@@ -1,0 +1,910 @@
+<Window x:Class="FlowClick.UI.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:steps="clr-namespace:FlowClick.Core.Steps;assembly=FlowClick.Core"
+        xmlns:interfaces="clr-namespace:FlowClick.Core.Interfaces;assembly=FlowClick.Core"
+        mc:Ignorable="d"
+        Title="FlowClick — Automation Engine"
+        Height="650" Width="1120"
+        MinHeight="560" MinWidth="960"
+        Background="#FAF9F5"
+        Foreground="#1E293B"
+        WindowStartupLocation="CenterScreen"
+        FontFamily="Segoe UI">
+
+    <Window.Resources>
+        <!-- Drop Shadow Effect -->
+        <DropShadowEffect x:Key="CardShadow" Color="#D1D5DB" Direction="270" ShadowDepth="1" BlurRadius="6" Opacity="0.4"/>
+        <DropShadowEffect x:Key="ButtonShadow" Color="#0D9488" Direction="270" ShadowDepth="2" BlurRadius="6" Opacity="0.25"/>
+
+        <!-- Gradient Brushes -->
+        <LinearGradientBrush x:Key="PrimaryGradient" StartPoint="0,0" EndPoint="1,0">
+            <GradientStop Color="#0F766E" Offset="0"/>
+            <GradientStop Color="#0D9488" Offset="1"/>
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="BlueGradient" StartPoint="0,0" EndPoint="1,0">
+            <GradientStop Color="#1D4ED8" Offset="0"/>
+            <GradientStop Color="#3B82F6" Offset="1"/>
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="GreenGradient" StartPoint="0,0" EndPoint="1,0">
+            <GradientStop Color="#047857" Offset="0"/>
+            <GradientStop Color="#10B981" Offset="1"/>
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="OrangeGradient" StartPoint="0,0" EndPoint="1,0">
+            <GradientStop Color="#B45309" Offset="0"/>
+            <GradientStop Color="#F59E0B" Offset="1"/>
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="RedGradient" StartPoint="0,0" EndPoint="1,0">
+            <GradientStop Color="#BE123C" Offset="0"/>
+            <GradientStop Color="#F43F5E" Offset="1"/>
+        </LinearGradientBrush>
+
+        <!-- Card Style -->
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="BorderBrush" Value="#E5E7EB"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Effect" Value="{StaticResource CardShadow}"/>
+            <Setter Property="Padding" Value="12"/>
+        </Style>
+
+        <!-- ComboBoxItem Style -->
+        <Style TargetType="ComboBoxItem">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="Foreground" Value="#1E293B"/>
+            <Setter Property="Padding" Value="8,5"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#F0FDFA"/>
+                                <Setter Property="Foreground" Value="#0F766E"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#CCFBF1"/>
+                                <Setter Property="Foreground" Value="#115E59"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ComboBox Style -->
+        <Style TargetType="ComboBox">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="Foreground" Value="#1E293B"/>
+            <Setter Property="BorderBrush" Value="#CBD5E1"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="8,5"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="26"/>
+                            </Grid.ColumnDefinitions>
+                            <Border x:Name="MainBorder" Grid.ColumnSpan="2"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    CornerRadius="6"/>
+                            <TextBox x:Name="PART_EditableTextBox" Grid.Column="0"
+                                     Margin="1" Padding="{TemplateBinding Padding}"
+                                     Background="Transparent" Foreground="{TemplateBinding Foreground}"
+                                     BorderThickness="0" Focusable="{TemplateBinding IsEditable}"
+                                     Visibility="Hidden"/>
+                            <ContentPresenter x:Name="ContentSite" Grid.Column="0"
+                                              Margin="{TemplateBinding Padding}"
+                                              VerticalAlignment="Center"
+                                              Content="{TemplateBinding SelectionBoxItem}"
+                                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                              IsHitTestVisible="False"/>
+                            <Path x:Name="Arrow" Grid.Column="1"
+                                  Data="M 0 0 L 4 4 L 8 0 Z" Fill="#0F766E"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <Popup x:Name="PART_Popup" Grid.ColumnSpan="2"
+                                   IsOpen="{TemplateBinding IsDropDownOpen}"
+                                   AllowsTransparency="True" Placement="Bottom"
+                                   PopupAnimation="Fade" Focusable="False">
+                                <Border Background="White" BorderBrush="#0F766E"
+                                        BorderThickness="1" CornerRadius="6"
+                                        MaxHeight="{TemplateBinding MaxDropDownHeight}">
+                                    <Border.Effect>
+                                        <DropShadowEffect Color="#0F766E" Direction="270" ShadowDepth="2" BlurRadius="8" Opacity="0.15"/>
+                                    </Border.Effect>
+                                    <ScrollViewer CanContentScroll="True">
+                                        <ItemsPresenter/>
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsEditable" Value="True">
+                                <Setter TargetName="PART_EditableTextBox" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="ContentSite" Property="Visibility" Value="Hidden"/>
+                            </Trigger>
+                            <Trigger Property="IsDropDownOpen" Value="True">
+                                <Setter TargetName="MainBorder" Property="BorderBrush" Value="#0F766E"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- TextBox Style -->
+        <Style TargetType="TextBox">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="Foreground" Value="#1E293B"/>
+            <Setter Property="BorderBrush" Value="#CBD5E1"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="8,5"/>
+            <Setter Property="SelectionBrush" Value="#0D9488"/>
+            <Setter Property="CaretBrush" Value="#0F766E"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="border"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="6">
+                            <ScrollViewer x:Name="PART_ContentHost" Focusable="false"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsFocused" Value="true">
+                                <Setter TargetName="border" Property="BorderBrush" Value="#0F766E"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- CheckBox Style -->
+        <Style TargetType="CheckBox">
+            <Setter Property="Foreground" Value="#334155"/>
+            <Setter Property="FontSize" Value="12"/>
+        </Style>
+
+        <!-- Label Style -->
+        <Style TargetType="Label">
+            <Setter Property="Foreground" Value="#475569"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="0,0,0,2"/>
+        </Style>
+
+        <!-- Primary Button -->
+        <Style x:Key="PrimaryBtn" TargetType="Button">
+            <Setter Property="Background" Value="{StaticResource PrimaryGradient}"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="12,8"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Effect" Value="{StaticResource ButtonShadow}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.9"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.8"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Blue Button -->
+        <Style x:Key="BlueBtn" TargetType="Button" BasedOn="{StaticResource PrimaryBtn}">
+            <Setter Property="Background" Value="{StaticResource BlueGradient}"/>
+            <Setter Property="Effect">
+                <Setter.Value>
+                    <DropShadowEffect Color="#2563EB" Direction="270" ShadowDepth="2" BlurRadius="6" Opacity="0.25"/>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Green Button -->
+        <Style x:Key="GreenBtn" TargetType="Button" BasedOn="{StaticResource PrimaryBtn}">
+            <Setter Property="Background" Value="{StaticResource GreenGradient}"/>
+            <Setter Property="Effect">
+                <Setter.Value>
+                    <DropShadowEffect Color="#10B981" Direction="270" ShadowDepth="2" BlurRadius="6" Opacity="0.25"/>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Orange Button -->
+        <Style x:Key="OrangeBtn" TargetType="Button" BasedOn="{StaticResource PrimaryBtn}">
+            <Setter Property="Background" Value="{StaticResource OrangeGradient}"/>
+            <Setter Property="Effect">
+                <Setter.Value>
+                    <DropShadowEffect Color="#F59E0B" Direction="270" ShadowDepth="2" BlurRadius="6" Opacity="0.25"/>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Red Button -->
+        <Style x:Key="RedBtn" TargetType="Button" BasedOn="{StaticResource PrimaryBtn}">
+            <Setter Property="Background" Value="{StaticResource RedGradient}"/>
+            <Setter Property="Effect">
+                <Setter.Value>
+                    <DropShadowEffect Color="#F43F5E" Direction="270" ShadowDepth="2" BlurRadius="6" Opacity="0.25"/>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Ghost Button -->
+        <Style x:Key="GhostBtn" TargetType="Button">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="Foreground" Value="#0F766E"/>
+            <Setter Property="BorderBrush" Value="#CBD5E1"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="10,6"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#F0FDFA"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#0D9488"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#CCFBF1"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Icon Ghost small -->
+        <Style x:Key="IconBtn" TargetType="Button" BasedOn="{StaticResource GhostBtn}">
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Width" Value="28"/>
+            <Setter Property="Height" Value="28"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="125"/>
+        </Grid.RowDefinitions>
+
+        <!-- ═══════════════ HEADER ═══════════════ -->
+        <Border Grid.Row="0" Background="White" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="8" Margin="0,0,0,10" Effect="{StaticResource CardShadow}">
+            <Grid Margin="12,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Background="#CCFBF1" CornerRadius="6" Padding="6,4" Margin="0,0,10,0">
+                        <TextBlock Text="⚡" FontSize="16" Foreground="#0F766E" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="FlowClick Automation" FontSize="16" FontWeight="Bold" Foreground="#0F766E"/>
+                        <TextBlock Text="Đơn giản · Trực quan · Hiệu quả" FontSize="11" Foreground="#64748B"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Status Badge -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="Trạng thái:" Foreground="#64748B" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <Border CornerRadius="12" Padding="10,3">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="#E2E8F0"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Status}" Value="{x:Static interfaces:EngineStatus.Running}">
+                                        <Setter Property="Background" Value="#D1FAE5"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Status}" Value="{x:Static interfaces:EngineStatus.Paused}">
+                                        <Setter Property="Background" Value="#FEF3C7"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Status}" Value="{x:Static interfaces:EngineStatus.Idle}">
+                                        <Setter Property="Background" Value="#E2E8F0"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock Text="{Binding Status}" FontWeight="Bold" FontSize="11">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="#475569"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Status}" Value="{x:Static interfaces:EngineStatus.Running}">
+                                            <Setter Property="Foreground" Value="#065F46"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Status}" Value="{x:Static interfaces:EngineStatus.Paused}">
+                                            <Setter Property="Foreground" Value="#92400E"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ═══════════════ MAIN CONTENT ═══════════════ -->
+        <Grid Grid.Row="1" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="265"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="285"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- ─── LEFT: Scrollable Settings Pane ─── -->
+            <Grid Grid.Column="0" Margin="0,0,10,0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Scrollable panels -->
+                <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,0,0,8">
+                    <StackPanel>
+                        <!-- Bulk Code Card -->
+                        <Border Style="{StaticResource Card}" Margin="0,0,0,8">
+                            <DockPanel Height="165">
+                                <!-- Header -->
+                                <Grid DockPanel.Dock="Top" Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="📋" FontSize="13" Margin="0,0,4,0"/>
+                                        <TextBlock Text="GIFTCODES" FontSize="11" FontWeight="Bold" Foreground="#0F766E"/>
+                                    </StackPanel>
+                                    <!-- Import File Button -->
+                                    <Button Grid.Column="1" Command="{Binding ImportCodesFromFileCommand}"
+                                            Style="{StaticResource GhostBtn}" Padding="6,3" ToolTip="Tải file text">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="📂" FontSize="10" Margin="0,0,2,0"/>
+                                            <TextBlock Text="Tải File" FontSize="10"/>
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+
+                                <!-- Stats + Dedup bar -->
+                                <Grid DockPanel.Dock="Bottom" Margin="0,4,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <!-- Stats pill -->
+                                    <Border Background="#F1F5F9" CornerRadius="12" Padding="6,2" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding CodeStats}" FontSize="10" Foreground="#475569" FontWeight="SemiBold"/>
+                                    </Border>
+                                    <!-- Dedup toggle -->
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <CheckBox Content="Lọc trùng" IsChecked="{Binding AutoDeduplication}" FontSize="10" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                        <Button Content="🔁 Lọc" Command="{Binding DeduplicateCodesCommand}" Style="{StaticResource GhostBtn}" Padding="4,2" FontSize="9"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <TextBox Text="{Binding BulkCodes, UpdateSourceTrigger=PropertyChanged}"
+                                         AcceptsReturn="True" VerticalScrollBarVisibility="Auto"
+                                         FontFamily="Consolas" FontSize="12" AcceptsTab="True"/>
+                            </DockPanel>
+                        </Border>
+
+                        <!-- Profile Configuration Card -->
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                    <TextBlock Text="⚙️" FontSize="13" Margin="0,0,4,0"/>
+                                    <TextBlock Text="PROFILE CẤU HÌNH" FontSize="11" FontWeight="Bold" Foreground="#0F766E"/>
+                                </StackPanel>
+
+                                <Label Content="Tên Profile:"/>
+                                <TextBox Text="{Binding ProfileName, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,6" FontSize="12"/>
+                                <Label Content="Mô tả:"/>
+                                <TextBox Text="{Binding ProfileDescription, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" FontSize="12"/>
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Button Content="📂 Tải Profile" Command="{Binding LoadProfileCommand}" Style="{StaticResource GhostBtn}" Margin="0,0,3,0"/>
+                                    <Button Grid.Column="1" Content="💾 Lưu Profile" Command="{Binding SaveProfileCommand}" Style="{StaticResource GhostBtn}" Margin="3,0,0,0"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- Bottom Always-Visible Controls -->
+                <Border Grid.Row="1" Style="{StaticResource Card}" Padding="10">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <Button Content="▶ Bắt đầu" Command="{Binding StartCommand}" Style="{StaticResource GreenBtn}" Margin="0,0,3,4" FontSize="12" Padding="0,6"/>
+                        <Button Grid.Column="1" Content="⏸ Tạm dừng" Command="{Binding PauseCommand}" Style="{StaticResource OrangeBtn}" Margin="3,0,0,4" FontSize="12" Padding="0,6"/>
+                        <Button Grid.Row="1" Content="▶ Tiếp tục" Command="{Binding ResumeCommand}" Style="{StaticResource BlueBtn}" Margin="0,0,3,0" FontSize="12" Padding="0,6"/>
+                        <Button Grid.Row="1" Grid.Column="1" Content="⏹ Dừng hẳn" Command="{Binding StopCommand}" Style="{StaticResource RedBtn}" Margin="3,0,0,0" FontSize="12" Padding="0,6"/>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- ─── CENTER: Workflow Steps ─── -->
+            <Border Grid.Column="1" Style="{StaticResource Card}" Margin="0,0,10,0">
+                <DockPanel>
+                    <!-- Top toolbar -->
+                    <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="🔧" FontSize="13" Margin="0,0,4,0"/>
+                            <TextBlock Text="WORKFLOW STEPS" FontSize="11" FontWeight="Bold" Foreground="#0F766E"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                            <Button Content="↑" Command="{Binding MoveStepUpCommand}" Style="{StaticResource IconBtn}" Margin="0,0,3,0"/>
+                            <Button Content="↓" Command="{Binding MoveStepDownCommand}" Style="{StaticResource IconBtn}" Margin="0,0,3,0"/>
+                            <Button Content="🗑" Command="{Binding RemoveStepCommand}" Style="{StaticResource RedBtn}" Width="28" Height="28" Padding="0"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Add Step Bottom Panel -->
+                    <Border DockPanel.Dock="Bottom" Background="#F0FDFA" CornerRadius="6" Padding="6" Margin="0,6,0,0">
+                        <UniformGrid Columns="4">
+                            <Button Command="{Binding AddClickStepCommand}" Margin="0,0,2,0" Style="{StaticResource PrimaryBtn}" Padding="0,6" FontSize="11">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="🖱" FontSize="11" Margin="0,0,3,0"/>
+                                    <TextBlock Text="Click" FontSize="11"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Command="{Binding AddDelayStepCommand}" Margin="2,0,2,0" Style="{StaticResource OrangeBtn}" Padding="0,6" FontSize="11">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="⏱" FontSize="11" Margin="0,0,3,0"/>
+                                    <TextBlock Text="Delay" FontSize="11"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Command="{Binding AddSetClipboardStepCommand}" Margin="2,0,2,0" Style="{StaticResource BlueBtn}" Padding="0,6" FontSize="11">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="📋" FontSize="11" Margin="0,0,3,0"/>
+                                    <TextBlock Text="Clip" FontSize="11"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Command="{Binding AddKeyPressStepCommand}" Margin="2,0,0,0" Style="{StaticResource GreenBtn}" Padding="0,6" FontSize="11">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="⌨" FontSize="11" Margin="0,0,3,0"/>
+                                    <TextBlock Text="Phím" FontSize="11"/>
+                                </StackPanel>
+                            </Button>
+                        </UniformGrid>
+                    </Border>
+
+                    <!-- Steps ListView -->
+                    <ListView ItemsSource="{Binding Steps}" SelectedItem="{Binding SelectedStep}"
+                              Background="Transparent" BorderThickness="0"
+                              ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListView.ItemContainerStyle>
+                            <Style TargetType="ListViewItem">
+                                <Setter Property="Background" Value="Transparent"/>
+                                <Setter Property="Margin" Value="0,0,0,4"/>
+                                <Setter Property="Padding" Value="0"/>
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListViewItem">
+                                            <Border x:Name="ItemBorder" Background="White"
+                                                    BorderBrush="#E2E8F0" BorderThickness="1"
+                                                    CornerRadius="6" Padding="10,8">
+                                                <ContentPresenter/>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsSelected" Value="True">
+                                                    <Setter TargetName="ItemBorder" Property="BorderBrush" Value="#0D9488"/>
+                                                    <Setter TargetName="ItemBorder" Property="Background" Value="#F0FDFA"/>
+                                                </Trigger>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="ItemBorder" Property="BorderBrush" Value="#99F6E4"/>
+                                                    <Setter TargetName="ItemBorder" Property="Background" Value="#F9FAFB"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ListView.ItemContainerStyle>
+
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <!-- Enabled Checkbox -->
+                                    <CheckBox IsChecked="{Binding Enabled}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+
+                                    <!-- Badge -->
+                                    <Border Grid.Column="1" CornerRadius="4" Padding="5,2" Margin="0,0,8,0" VerticalAlignment="Center">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Background" Value="#F1F5F9"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding DataContext, RelativeSource={RelativeSource Self}}" Value="{x:Null}">
+                                                        <Setter Property="Background" Value="#F1F5F9"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <ContentControl Content="{Binding}">
+                                            <ContentControl.Resources>
+                                                <DataTemplate DataType="{x:Type steps:ClickStep}">
+                                                    <Border Background="#CCFBF1" CornerRadius="4" Padding="4,1">
+                                                        <TextBlock Text="🖱 Click" FontSize="9" FontWeight="Bold" Foreground="#0F766E"/>
+                                                    </Border>
+                                                </DataTemplate>
+                                                <DataTemplate DataType="{x:Type steps:DelayStep}">
+                                                    <Border Background="#FEF3C7" CornerRadius="4" Padding="4,1">
+                                                        <TextBlock Text="⏱ Delay" FontSize="9" FontWeight="Bold" Foreground="#92400E"/>
+                                                    </Border>
+                                                </DataTemplate>
+                                                <DataTemplate DataType="{x:Type steps:SetClipboardStep}">
+                                                    <Border Background="#DBEAFE" CornerRadius="4" Padding="4,1">
+                                                        <TextBlock Text="📋 Clip" FontSize="9" FontWeight="Bold" Foreground="#1E40AF"/>
+                                                    </Border>
+                                                </DataTemplate>
+                                                <DataTemplate DataType="{x:Type steps:KeyPressStep}">
+                                                    <Border Background="#D1FAE5" CornerRadius="4" Padding="4,1">
+                                                        <TextBlock Text="⌨ Key" FontSize="9" FontWeight="Bold" Foreground="#065F46"/>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ContentControl.Resources>
+                                        </ContentControl>
+                                    </Border>
+
+                                    <!-- Content Info -->
+                                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="12" Foreground="#1E293B"/>
+                                        <ContentControl Content="{Binding}">
+                                            <ContentControl.Resources>
+                                                <DataTemplate DataType="{x:Type steps:ClickStep}">
+                                                    <TextBlock FontSize="10" Foreground="#64748B">
+                                                        <TextBlock.Text>
+                                                            <MultiBinding StringFormat="{}{0} tại ({1}, {2})">
+                                                                <Binding Path="ClickType"/>
+                                                                <Binding Path="X"/>
+                                                                <Binding Path="Y"/>
+                                                            </MultiBinding>
+                                                        </TextBlock.Text>
+                                                    </TextBlock>
+                                                </DataTemplate>
+                                                <DataTemplate DataType="{x:Type steps:DelayStep}">
+                                                    <TextBlock FontSize="10" Foreground="#64748B">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsRandom}" Value="False">
+                                                                        <Setter Property="Text" Value="{Binding DelayMs, StringFormat='Chờ cố định {0}ms'}"/>
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding IsRandom}" Value="True">
+                                                                        <Setter Property="Text">
+                                                                            <Setter.Value>
+                                                                                <MultiBinding StringFormat="Chờ ngẫu nhiên {0}–{1}ms">
+                                                                                    <Binding Path="MinDelayMs"/>
+                                                                                    <Binding Path="MaxDelayMs"/>
+                                                                                </MultiBinding>
+                                                                            </Setter.Value>
+                                                                        </Setter>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </DataTemplate>
+                                                <DataTemplate DataType="{x:Type steps:SetClipboardStep}">
+                                                    <TextBlock Text="{Binding TextTemplate, StringFormat='Nội dung: &quot;{0}&quot;'}" FontSize="10" Foreground="#64748B"/>
+                                                </DataTemplate>
+                                                <DataTemplate DataType="{x:Type steps:KeyPressStep}">
+                                                    <TextBlock Text="{Binding KeyCombination, StringFormat='Phím: &quot;{0}&quot;'}" FontSize="10" Foreground="#64748B"/>
+                                                </DataTemplate>
+                                            </ContentControl.Resources>
+                                        </ContentControl>
+                                    </StackPanel>
+
+                                    <!-- Delay badge -->
+                                    <Border Grid.Column="3" Background="#F1F5F9" CornerRadius="10" Padding="6,2" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding DelayAfterMs, StringFormat='+{0}ms'}" FontSize="9" Foreground="#64748B"/>
+                                    </Border>
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </DockPanel>
+            </Border>
+
+            <!-- ─── RIGHT: Step Details Editor ─── -->
+            <Border Grid.Column="2" Style="{StaticResource Card}">
+                <DockPanel>
+                    <!-- Header -->
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                        <TextBlock Text="✏️" FontSize="13" Margin="0,0,4,0"/>
+                        <TextBlock Text="CHI TIẾT BƯỚC" FontSize="11" FontWeight="Bold" Foreground="#0F766E"/>
+                    </StackPanel>
+
+                    <!-- Scrollable editor -->
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel>
+                            <!-- Empty State -->
+                            <Border CornerRadius="6" Background="#F8FAFC" Padding="16" Margin="0,6,0,0">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding SelectedStep}" Value="{x:Null}">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <StackPanel HorizontalAlignment="Center">
+                                    <TextBlock Text="👈" FontSize="26" HorizontalAlignment="Center" Margin="0,0,0,4"/>
+                                    <TextBlock Text="Chọn một bước để cấu hình" TextAlignment="Center" Foreground="#64748B" FontSize="11"/>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Editor Panel -->
+                            <StackPanel>
+                                <StackPanel.Style>
+                                    <Style TargetType="StackPanel">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding SelectedStep}" Value="{x:Null}">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </StackPanel.Style>
+
+                                <!-- Base parameters -->
+                                <Border Background="#F8FAFC" CornerRadius="6" Padding="10" Margin="0,0,0,8">
+                                    <StackPanel>
+                                        <Label Content="Tên bước"/>
+                                        <TextBox Text="{Binding SelectedStep.Name, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" FontSize="12"/>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="100"/>
+                                            </Grid.ColumnDefinitions>
+                                            <CheckBox Content="Kích hoạt" IsChecked="{Binding SelectedStep.Enabled}" VerticalAlignment="Center"/>
+                                            <StackPanel Grid.Column="1">
+                                                <Label Content="Delay sau (ms)"/>
+                                                <TextBox Text="{Binding SelectedStep.DelayAfterMs, UpdateSourceTrigger=PropertyChanged}" FontSize="12"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+
+                                <Rectangle Height="1" Fill="#E2E8F0" Margin="0,0,0,8"/>
+
+                                <!-- Detail Fields -->
+                                <ContentControl Content="{Binding SelectedStep}">
+                                    <ContentControl.Resources>
+                                        <!-- ClickStep Template -->
+                                        <DataTemplate DataType="{x:Type steps:ClickStep}">
+                                            <StackPanel>
+                                                <Border Background="#CCFBF1" CornerRadius="4" Padding="6,3" Margin="0,0,0,8">
+                                                    <TextBlock Text="🖱 Click Action" FontWeight="Bold" Foreground="#0F766E" FontSize="11" HorizontalAlignment="Center"/>
+                                                </Border>
+                                                <Label Content="Loại Click"/>
+                                                <ComboBox ItemsSource="{x:Static steps:ClickStep.ClickTypes}"
+                                                          SelectedItem="{Binding ClickType}" Margin="0,0,0,8" FontSize="12"/>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel Margin="0,0,4,0">
+                                                        <Label Content="Tọa độ X"/>
+                                                        <TextBox Text="{Binding X, UpdateSourceTrigger=PropertyChanged}" FontSize="12"/>
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="1" Margin="4,0,0,0">
+                                                        <Label Content="Tọa độ Y"/>
+                                                        <TextBox Text="{Binding Y, UpdateSourceTrigger=PropertyChanged}" FontSize="12"/>
+                                                    </StackPanel>
+                                                </Grid>
+                                                <Button Content="🎯 Lấy tọa độ màn hình"
+                                                        Command="{Binding DataContext.PickCoordinateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                        Style="{StaticResource PrimaryBtn}" Margin="0,8,0,0" Padding="0,6"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+
+                                        <!-- DelayStep Template -->
+                                        <DataTemplate DataType="{x:Type steps:DelayStep}">
+                                            <StackPanel>
+                                                <Border Background="#FEF3C7" CornerRadius="4" Padding="6,3" Margin="0,0,0,8">
+                                                    <TextBlock Text="⏱ Delay Action" FontWeight="Bold" Foreground="#92400E" FontSize="11" HorizontalAlignment="Center"/>
+                                                </Border>
+                                                <CheckBox Content="Độ trễ ngẫu nhiên" IsChecked="{Binding IsRandom}" Margin="0,0,0,8"/>
+                                                <StackPanel>
+                                                    <StackPanel.Style>
+                                                        <Style TargetType="StackPanel">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsRandom}" Value="True">
+                                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </StackPanel.Style>
+                                                    <Label Content="Thời gian chờ (ms)"/>
+                                                    <TextBox Text="{Binding DelayMs, UpdateSourceTrigger=PropertyChanged}" FontSize="12"/>
+                                                </StackPanel>
+                                                <StackPanel>
+                                                    <StackPanel.Style>
+                                                        <Style TargetType="StackPanel">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsRandom}" Value="False">
+                                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </StackPanel.Style>
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <StackPanel Margin="0,0,4,0">
+                                                            <Label Content="Tối thiểu (ms)"/>
+                                                            <TextBox Text="{Binding MinDelayMs, UpdateSourceTrigger=PropertyChanged}" FontSize="12"/>
+                                                        </StackPanel>
+                                                        <StackPanel Grid.Column="1" Margin="4,0,0,0">
+                                                            <Label Content="Tối đa (ms)"/>
+                                                            <TextBox Text="{Binding MaxDelayMs, UpdateSourceTrigger=PropertyChanged}" FontSize="12"/>
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </DataTemplate>
+
+                                        <!-- SetClipboardStep Template -->
+                                        <DataTemplate DataType="{x:Type steps:SetClipboardStep}">
+                                            <StackPanel>
+                                                <Border Background="#DBEAFE" CornerRadius="4" Padding="6,3" Margin="0,0,0,8">
+                                                    <TextBlock Text="📋 Clipboard Action" FontWeight="Bold" Foreground="#1E40AF" FontSize="11" HorizontalAlignment="Center"/>
+                                                </Border>
+                                                <Label Content="Nội dung (hỗ trợ {code})"/>
+                                                <TextBox Text="{Binding TextTemplate, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,6" FontSize="12"/>
+                                                <Border Background="#F0FDFA" CornerRadius="4" Padding="6">
+                                                    <TextBlock Text="💡 Placeholder {code} sẽ tự động thay bằng mã Giftcode." Foreground="#0F766E" FontSize="10" TextWrapping="Wrap"/>
+                                                </Border>
+                                            </StackPanel>
+                                        </DataTemplate>
+
+                                        <!-- KeyPressStep Template -->
+                                        <DataTemplate DataType="{x:Type steps:KeyPressStep}">
+                                            <StackPanel>
+                                                <Border Background="#D1FAE5" CornerRadius="4" Padding="6,3" Margin="0,0,0,8">
+                                                    <TextBlock Text="⌨ Key Press Action" FontWeight="Bold" Foreground="#065F46" FontSize="11" HorizontalAlignment="Center"/>
+                                                </Border>
+                                                <Label Content="Tổ hợp phím"/>
+                                                <ComboBox Text="{Binding KeyCombination, UpdateSourceTrigger=PropertyChanged}" IsEditable="True" Margin="0,0,0,6" FontSize="12">
+                                                    <ComboBoxItem Content="ctrl+a"/>
+                                                    <ComboBoxItem Content="ctrl+v"/>
+                                                    <ComboBoxItem Content="enter"/>
+                                                    <ComboBoxItem Content="tab"/>
+                                                    <ComboBoxItem Content="backspace"/>
+                                                </ComboBox>
+                                                <Border Background="#F0FDF4" CornerRadius="4" Padding="6">
+                                                    <TextBlock Text="💡 Nhập trực tiếp tổ hợp phím (ví dụ: ctrl+c, alt+f4) hoặc chọn từ danh sách." Foreground="#065F46" FontSize="10" TextWrapping="Wrap"/>
+                                                </Border>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ContentControl.Resources>
+                                </ContentControl>
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+        </Grid>
+
+        <!-- ═══════════════ LOG ROW ═══════════════ -->
+        <Border Grid.Row="2" Style="{StaticResource Card}">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,6">
+                    <TextBlock Text="📜" FontSize="13" Margin="0,0,4,0"/>
+                    <TextBlock Text="NHẬT KÝ HOẠT ĐỘNG" FontSize="11" FontWeight="Bold" Foreground="#0F766E"/>
+                </StackPanel>
+                <ListBox ItemsSource="{Binding Logs}" Background="Transparent" BorderThickness="0"
+                         ScrollViewer.VerticalScrollBarVisibility="Auto">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Background" Value="Transparent"/>
+                            <Setter Property="Padding" Value="0,1"/>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding Timestamp, StringFormat='[{0:HH:mm:ss}]'}" Foreground="#64748B" FontFamily="Consolas" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                <Border CornerRadius="3" Padding="4,1" Margin="0,0,6,0" VerticalAlignment="Center">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Level}" Value="INFO">
+                                                    <Setter Property="Background" Value="#F1F5F9"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Level}" Value="ERROR">
+                                                    <Setter Property="Background" Value="#FFE4E6"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <TextBlock Text="{Binding Level}" FontSize="9" FontWeight="Bold" FontFamily="Consolas">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Level}" Value="INFO">
+                                                        <Setter Property="Foreground" Value="#475569"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Level}" Value="ERROR">
+                                                        <Setter Property="Foreground" Value="#E11D48"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </Border>
+                                <TextBlock Text="{Binding Message}" Foreground="#334155" FontSize="11" FontFamily="Consolas" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

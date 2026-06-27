@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="FlowClick.Core/FlowClick.Core.csproj" />
+  <Project Path="FlowClick.Engine/FlowClick.Engine.csproj" />
+  <Project Path="FlowClick.Infrastructure/FlowClick.Infrastructure.csproj" />
+  <Project Path="FlowClick.Tests/FlowClick.Tests.csproj" />
+  <Project Path="FlowClick.UI/FlowClick.UI.csproj" />
+</Solution>

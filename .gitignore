@@ -1,0 +1,25 @@
+## Ignore Visual Studio / VS Code temporary files and build folders
+.vs/
+.vscode/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+## Ignore build output folders
+bin/
+obj/
+publish/
+
+## Ignore testing artifacts
+TestResults/
+
+## Ignore OS files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+## Ignore temporary logs and user configs
+*.log
+user_settings.json
+*.local.json
