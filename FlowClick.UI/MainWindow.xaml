@@ -7,6 +7,7 @@
         xmlns:interfaces="clr-namespace:FlowClick.Core.Interfaces;assembly=FlowClick.Core"
         mc:Ignorable="d"
         Title="FlowClick — Automation Engine"
+        Icon="Resources/app_icon.png"
         Height="650" Width="1120"
         MinHeight="560" MinWidth="960"
         Background="#FAF9F5"
@@ -314,8 +315,8 @@
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Border Background="#CCFBF1" CornerRadius="6" Padding="6,4" Margin="0,0,10,0">
-                        <TextBlock Text="⚡" FontSize="16" Foreground="#0F766E" VerticalAlignment="Center"/>
+                    <Border CornerRadius="6" Margin="0,0,10,0">
+                        <Image Source="Resources/app_icon.png" Width="26" Height="26" Stretch="Uniform"/>
                     </Border>
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="FlowClick Automation" FontSize="16" FontWeight="Bold" Foreground="#0F766E"/>
